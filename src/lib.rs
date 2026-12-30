@@ -22,6 +22,8 @@
 #![warn(missing_docs)]
 #![forbid(unsafe_code)]
 
+use std::borrow::Cow;
+
 mod element;
 mod entities;
 mod event;
@@ -35,3 +37,24 @@ pub use event::*;
 pub use options::{Options, SubSuperscripts};
 pub use parser::{OffsetIter, Parser};
 pub use strings::CowStr;
+
+/// Replace CRLF line endings with LF before parsing, leaving lone CRs alone.
+///
+/// Returns a borrowed string when there are no CRLF pairs. If you use
+/// [`Parser::into_offset_iter`], index the returned text with the ranges,
+/// not the original input.
+///
+/// ```
+/// use pullorg::{normalize_line_endings, Parser};
+///
+/// let source = normalize_line_endings("* Title\r\nBody\r\n");
+/// assert_eq!(source, "* Title\nBody\n");
+/// let parser = Parser::new(&source);
+/// ```
+pub fn normalize_line_endings(source: &str) -> Cow<'_, str> {
+    if source.contains("\r\n") {
+        Cow::Owned(source.replace("\r\n", "\n"))
+    } else {
+        Cow::Borrowed(source)
+    }
+}

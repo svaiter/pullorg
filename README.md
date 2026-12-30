@@ -61,6 +61,10 @@ for event in Parser::new("* TODO Write docs :work:") {
 }
 ```
 
+The parser expects LF line endings. If the source might contain CRLF,
+call `let text = pullorg::normalize_line_endings(source);` and parse `&text`.
+The helper borrows the input when there is nothing to replace.
+
 Use `Parser::into_offset_iter()` to get the byte range of each event in the
 source, and `Parser::new_ext(source, Options)` to change the TODO keywords,
 the interpretation of `_`/`^`, to enable inline tasks or to register link
@@ -120,6 +124,9 @@ pullorg --events notes.org    # dump the event stream
 cat file.org | pullorg
 ```
 
+The CLI converts CRLF to LF for both files and standard input. Byte ranges
+in `--events` refer to the normalized text, not the original file.
+
 Install with `cargo install pullorg`. The CLI is behind the default
 `cli` feature; use `default-features = false` when depending on the library
 only.
@@ -153,8 +160,7 @@ in about 20 ms. Expect API changes before 1.0.
 
 Not yet handled: macro re-parsing (`#+MACRO` definitions and the built-in
 macros expand to plain text in the HTML renderer), `#+INCLUDE`,
-`#+SETUPFILE`, Babel evaluation, `\r\n` line endings (replace them with
-`\n` before parsing, which is what Emacs does when it visits the file).
+`#+SETUPFILE` and Babel evaluation.
 
 The library builds on Rust 1.75 or later; the CLI follows `clap`'s
 requirements.

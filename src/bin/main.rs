@@ -4,7 +4,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 use clap::Parser as ClapParser;
-use pullorg::{html, Event, Options, Parser, SubSuperscripts};
+use pullorg::{html, normalize_line_endings, Event, Options, Parser, SubSuperscripts};
 
 /// Convert Org-mode documents to HTML.
 #[derive(ClapParser, Debug)]
@@ -17,7 +17,7 @@ struct Cli {
     #[arg(short, long, value_name = "PATH")]
     output: Option<PathBuf>,
 
-    /// Print the event stream with byte ranges instead of HTML.
+    /// Print events instead of HTML. Byte ranges refer to the text after CRLF is normalized to LF.
     #[arg(long)]
     events: bool,
 
@@ -103,6 +103,7 @@ fn run(cli: Cli) -> Result<(), String> {
         }
     };
 
+    let source = normalize_line_endings(&source);
     let mut options = Options::default();
     if cli.no_sub_superscript {
         options.sub_superscripts = SubSuperscripts::Never;

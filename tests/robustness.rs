@@ -3,7 +3,7 @@
 
 use std::ops::Range;
 
-use pullorg::{html, Event, Options, Parser, SubSuperscripts, TagEnd};
+use pullorg::{html, normalize_line_endings, Event, Options, Parser, SubSuperscripts, TagEnd};
 
 /// Small xorshift PRNG so the test is deterministic without dependencies.
 struct Rng(u64);
@@ -255,6 +255,36 @@ fn random_documents_never_panic() {
             _ => {}
         }
         check(&text, options);
+    }
+}
+
+#[test]
+fn normalization_only_replaces_crlf() {
+    use std::borrow::Cow;
+    assert!(matches!(
+        normalize_line_endings("a\nb\rc"),
+        Cow::Borrowed(_)
+    ));
+    assert_eq!(normalize_line_endings("a\r\nb\nc\rd\r\n"), "a\nb\nc\rd\n");
+}
+
+#[test]
+fn crlf_fixtures_parse_after_normalization() {
+    for entry in std::fs::read_dir("tests/fixtures").unwrap() {
+        let path = entry.unwrap().path();
+        if path.extension().and_then(|e| e.to_str()) != Some("org") {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        let crlf = text.replace('\n', "\r\n");
+        let normalized = normalize_line_endings(&crlf);
+        assert_eq!(normalized, text, "{}", path.display());
+        check(&normalized, Options::default());
+        for event in Parser::new(&normalized) {
+            if let Event::Text(t) = event {
+                assert!(!t.contains('\r'), "{}", path.display());
+            }
+        }
     }
 }
 
